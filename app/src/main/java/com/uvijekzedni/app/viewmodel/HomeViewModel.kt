@@ -51,6 +51,12 @@ class HomeViewModel : ViewModel() {
         }
     }
 
+    fun toggleAttendance(userId: String) {
+        viewModelScope.launch {
+            nextMatchRepository.toggleAttendance(userId)
+        }
+    }
+
     fun deletePost(postId: String) {
         viewModelScope.launch { repository.deletePost(postId) }
     }

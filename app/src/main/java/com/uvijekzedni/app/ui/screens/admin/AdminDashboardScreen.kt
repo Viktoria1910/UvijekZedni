@@ -23,6 +23,8 @@ import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Newspaper
 import androidx.compose.material.icons.filled.Event
+import androidx.compose.material.icons.filled.LibraryMusic
+import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.PersonAdd
@@ -66,6 +68,8 @@ data class AdminAction(
 fun AdminDashboardScreen(currentUser: User, navController: NavController) {
     val actions = listOf(
         AdminAction("Popis članova",   Icons.Default.People,       "admin/manage_users", Color(0xFF1E3A8A), Color(0xFF3B82F6)),
+        AdminAction("Upravljaj pjesmama", Icons.Default.LibraryMusic, "admin/manage_songs", Color(0xFF4527A0), Color(0xFF7E57C2)),
+        AdminAction("Upravljaj kartom",  Icons.Default.Map,          "admin/manage_locations", Color(0xFF004D40), Color(0xFF26A69A)),
         AdminAction("Dodaj korisnika",  Icons.Default.PersonAdd,    "admin/create_user",  Color(0xFF1565C0), Color(0xFF0288D1)),
         AdminAction("Nova obavijest",    Icons.Default.NotificationsActive, "admin/create_notification", Color(0xFFC62828), Color(0xFFEF5350)),
         AdminAction("Slijedeća tekma",   Icons.Default.Event,        "admin/edit_next_match", Color(0xFF2E7D32), Color(0xFF66BB6A)),

@@ -68,10 +68,8 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.8.1")
 
-    // Google Maps
-    implementation("com.google.maps.android:maps-compose:4.3.3")
-    implementation("com.google.android.gms:play-services-maps:18.2.0")
-    implementation("com.google.android.gms:play-services-location:21.3.0")
+    // OpenStreetMap (Zamjena za Google Maps)
+    implementation("org.osmdroid:osmdroid-android:6.1.18")
 
     // ExoPlayer / Media3
     implementation("androidx.media3:media3-exoplayer:1.3.1")

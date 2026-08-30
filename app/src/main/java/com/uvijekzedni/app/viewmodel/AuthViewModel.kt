@@ -58,6 +58,17 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
         _authState.value = AuthState.Unauthenticated
     }
 
+    fun resetPassword(email: String) {
+        viewModelScope.launch {
+            _authState.value = AuthState.Loading
+            val result = repository.sendPasswordResetEmail(email)
+            _authState.value = result.fold(
+                onSuccess = { AuthState.Error("Link za resetiranje lozinke poslan na email.") },
+                onFailure = { AuthState.Error(it.message ?: "Greška pri slanju emaila") }
+            )
+        }
+    }
+
     fun clearError() {
         if (_authState.value is AuthState.Error) {
             _authState.value = AuthState.Unauthenticated

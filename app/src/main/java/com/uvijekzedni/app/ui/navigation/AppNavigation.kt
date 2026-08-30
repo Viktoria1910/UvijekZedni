@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import coil.compose.AsyncImage
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -62,10 +63,14 @@ import com.uvijekzedni.app.ui.screens.admin.CreateNotificationScreen
 import com.uvijekzedni.app.ui.screens.admin.CreatePostScreen
 import com.uvijekzedni.app.ui.screens.admin.CreateUserScreen
 import com.uvijekzedni.app.ui.screens.admin.EditNextMatchScreen
+import com.uvijekzedni.app.ui.screens.admin.EditPostScreen
+import com.uvijekzedni.app.ui.screens.admin.ManageLocationsScreen
+import com.uvijekzedni.app.ui.screens.admin.ManageSongsScreen
 import com.uvijekzedni.app.ui.screens.admin.ManageUsersScreen
 import com.uvijekzedni.app.ui.screens.admin.UploadMediaScreen
 import com.uvijekzedni.app.ui.screens.admin.UploadSongScreen
 import com.uvijekzedni.app.ui.screens.auth.LoginScreen
+import com.uvijekzedni.app.ui.screens.home.CommentsScreen
 import com.uvijekzedni.app.ui.screens.home.HomeScreen
 import com.uvijekzedni.app.ui.screens.home.NotificationsScreen
 import com.uvijekzedni.app.ui.screens.map.MapScreen
@@ -205,12 +210,21 @@ fun AppNavigation() {
                                     border = androidx.compose.foundation.BorderStroke(2.dp, PrimaryBlue)
                                 ) {
                                     Box(contentAlignment = Alignment.Center) {
-                                        Text(
-                                            text = initials,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            fontWeight = FontWeight.Bold,
-                                            color = PureWhite
-                                        )
+                                        if (user.photoUrl.isNotBlank()) {
+                                            AsyncImage(
+                                                model = user.photoUrl,
+                                                contentDescription = "Profil",
+                                                modifier = Modifier.fillMaxSize(),
+                                                contentScale = androidx.compose.ui.layout.ContentScale.Crop
+                                            )
+                                        } else {
+                                            Text(
+                                                text = initials,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                fontWeight = FontWeight.Bold,
+                                                color = PureWhite
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -276,6 +290,10 @@ fun AppNavigation() {
                     composable("notifications") {
                         NotificationsScreen(currentUser = user)
                     }
+                    composable("comments/{postId}") { backStackEntry ->
+                        val postId = backStackEntry.arguments?.getString("postId") ?: ""
+                        CommentsScreen(postId = postId, currentUser = user)
+                    }
                     composable("admin") {
                         AdminDashboardScreen(
                             currentUser   = user,
@@ -288,6 +306,12 @@ fun AppNavigation() {
                     composable("admin/manage_users") {
                         ManageUsersScreen(onNavigateBack = { navController.popBackStack() })
                     }
+                    composable("admin/manage_songs") {
+                        ManageSongsScreen(onNavigateBack = { navController.popBackStack() })
+                    }
+                    composable("admin/manage_locations") {
+                        ManageLocationsScreen(onNavigateBack = { navController.popBackStack() })
+                    }
                     composable("admin/create_notification") {
                         CreateNotificationScreen(onNavigateBack = { navController.popBackStack() })
                     }
@@ -297,6 +321,13 @@ fun AppNavigation() {
                     composable("admin/create_post") {
                         CreatePostScreen(
                             currentUser   = user,
+                            onNavigateBack = { navController.popBackStack() }
+                        )
+                    }
+                    composable("admin/edit_post/{postId}") { backStackEntry ->
+                        val postId = backStackEntry.arguments?.getString("postId") ?: ""
+                        EditPostScreen(
+                            postId = postId,
                             onNavigateBack = { navController.popBackStack() }
                         )
                     }

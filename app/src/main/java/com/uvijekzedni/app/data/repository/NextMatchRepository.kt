@@ -33,10 +33,38 @@ class NextMatchRepository {
         }
     }
 
-    suspend fun updateNextMatch(opponent: String, location: String, dateTime: String): Result<Unit> {
+    suspend fun updateNextMatch(opponent: String, location: String, dateTime: String, homeLogoUrl: String, awayLogoUrl: String): Result<Unit> {
         return try {
-            val nextMatch = NextMatch(opponent, location, dateTime, System.currentTimeMillis())
+            val current = getNextMatch()
+            val nextMatch = NextMatch(
+                opponent, 
+                location, 
+                dateTime, 
+                homeLogoUrl, 
+                awayLogoUrl, 
+                current?.attendingUsers ?: emptyList(),
+                System.currentTimeMillis()
+            )
             nextMatchDoc.set(nextMatch).await()
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    suspend fun toggleAttendance(userId: String): Result<Unit> {
+        return try {
+            val doc = nextMatchDoc.get().await()
+            val currentMatch = doc.toObject(NextMatch::class.java) ?: return Result.failure(Exception("Utakmica nije pronađena"))
+            
+            val newList = currentMatch.attendingUsers.toMutableList()
+            if (newList.contains(userId)) {
+                newList.remove(userId)
+            } else {
+                newList.add(userId)
+            }
+            
+            nextMatchDoc.update("attendingUsers", newList).await()
             Result.success(Unit)
         } catch (e: Exception) {
             Result.failure(e)

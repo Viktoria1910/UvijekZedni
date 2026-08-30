@@ -2,14 +2,19 @@ package com.uvijekzedni.app.ui.screens.profile
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AdminPanelSettings
+import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Logout
 import androidx.compose.material.icons.filled.Save
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -21,11 +26,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
+import coil.compose.AsyncImage
 import com.uvijekzedni.app.data.model.User
 import com.uvijekzedni.app.ui.theme.AccentBlue
 import com.uvijekzedni.app.ui.theme.DarkBlue
@@ -40,9 +48,32 @@ fun ProfileScreen(currentUser: User, onLogout: () -> Unit, navController: NavCon
     val viewModel: ProfileViewModel = viewModel()
     val isAdmin = currentUser.role == "admin"
     var isEditing by remember { mutableStateOf(false) }
+    var showPasswordDialog by remember { mutableStateOf(false) }
     var newDisplayName by remember { mutableStateOf(currentUser.displayName) }
     val snackbarHostState = remember { SnackbarHostState() }
     val updateResult by viewModel.updateResult.collectAsState()
+    val context = LocalContext.current
+
+    val imagePickerLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        contract = androidx.activity.result.contract.ActivityResultContracts.GetContent()
+    ) { uri: android.net.Uri? ->
+        uri?.let {
+            val inputStream = context.contentResolver.openInputStream(it)
+            val bytes = inputStream?.readBytes()
+            inputStream?.close()
+            if (bytes != null) {
+                viewModel.uploadProfileImage(bytes)
+            }
+        }
+    }
+    
+    // Generiranje inicijala iz displayName ili emaila
+    val initials = currentUser.displayName
+        .split(" ")
+        .filter { it.isNotBlank() }
+        .take(2)
+        .joinToString("") { it.firstOrNull()?.uppercase() ?: "" }
+        .ifBlank { currentUser.email.firstOrNull()?.uppercase() ?: "?" }
 
     LaunchedEffect(updateResult) {
         updateResult?.let { (_, msg) ->
@@ -50,17 +81,19 @@ fun ProfileScreen(currentUser: User, onLogout: () -> Unit, navController: NavCon
             viewModel.clearResult()
         }
     }
-    
-    // Generiranje inicijala iz displayName ili emaila (budući da photoUrl ne postoji u User klasi)
-    val initials = currentUser.displayName
-        .split(" ")
-        .filter { it.isNotBlank() }
-        .take(2)
-        .joinToString("") { it.firstOrNull()?.uppercase() ?: "" }
-        .ifBlank { currentUser.email.firstOrNull()?.uppercase()?.toString() ?: "?" }
 
     LaunchedEffect(currentUser.displayName) {
         newDisplayName = currentUser.displayName
+    }
+
+    if (showPasswordDialog) {
+        ChangePasswordDialog(
+            onDismiss = { showPasswordDialog = false },
+            onConfirm = { newPassword ->
+                viewModel.changePassword(newPassword)
+                showPasswordDialog = false
+            }
+        )
     }
 
     Box(
@@ -76,20 +109,53 @@ fun ProfileScreen(currentUser: User, onLogout: () -> Unit, navController: NavCon
         ) {
             Spacer(modifier = Modifier.height(32.dp))
 
-            // Kružna profilna slika (inicijali unutar kruga s obrubom)
-            Surface(
-                modifier = Modifier.size(140.dp),
-                shape = CircleShape,
-                border = BorderStroke(4.dp, PrimaryBlue),
-                color = DarkBlue
+            // Kružna profilna slika (Slika ili inicijali)
+            Box(
+                modifier = Modifier
+                    .size(140.dp)
+                    .clickable { imagePickerLauncher.launch("image/*") },
+                contentAlignment = Alignment.BottomEnd
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Text(
-                        text = initials,
-                        color = PureWhite,
-                        fontSize = 48.sp,
-                        fontWeight = FontWeight.Bold
-                    )
+                Surface(
+                    modifier = Modifier.fillMaxSize(),
+                    shape = CircleShape,
+                    border = BorderStroke(4.dp, PrimaryBlue),
+                    color = DarkBlue
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        if (currentUser.photoUrl.isNotBlank()) {
+                            AsyncImage(
+                                model = currentUser.photoUrl,
+                                contentDescription = "Profilna slika",
+                                modifier = Modifier.fillMaxSize(),
+                                contentScale = ContentScale.Crop
+                            )
+                        } else {
+                            Text(
+                                text = initials,
+                                color = PureWhite,
+                                fontSize = 48.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                }
+                
+                // Camera Icon overlay
+                Surface(
+                    modifier = Modifier.size(36.dp),
+                    shape = CircleShape,
+                    color = PrimaryBlue,
+                    tonalElevation = 4.dp
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            Icons.Default.CameraAlt,
+                            contentDescription = "Promijeni sliku",
+                            tint = PureWhite,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
                 }
             }
 
@@ -143,7 +209,22 @@ fun ProfileScreen(currentUser: User, onLogout: () -> Unit, navController: NavCon
                 letterSpacing = 1.sp
             )
 
-            Spacer(modifier = Modifier.height(48.dp))
+            Spacer(modifier = Modifier.height(32.dp))
+
+            // Gumb za promjenu lozinke
+            OutlinedButton(
+                onClick = { showPasswordDialog = true },
+                modifier = Modifier.fillMaxWidth().height(50.dp),
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = PureWhite),
+                border = BorderStroke(1.dp, Color.Gray.copy(alpha = 0.5f))
+            ) {
+                Icon(Icons.Default.Lock, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(12.dp))
+                Text("PROMIJENI LOZINKU", fontWeight = FontWeight.Bold)
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
 
             // Admin panel gumb ako je korisnik administrator
             if (isAdmin) {
@@ -182,4 +263,66 @@ fun ProfileScreen(currentUser: User, onLogout: () -> Unit, navController: NavCon
             modifier = Modifier.align(Alignment.BottomCenter)
         )
     }
+}
+
+@Composable
+fun ChangePasswordDialog(onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
+    var newPassword by remember { mutableStateOf("") }
+    var confirmPassword by remember { mutableStateOf("") }
+    var passwordVisible by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Promjena lozinke", fontWeight = FontWeight.Bold) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedTextField(
+                    value = newPassword,
+                    onValueChange = { newPassword = it; error = null },
+                    label = { Text("Nova lozinka") },
+                    modifier = Modifier.fillMaxWidth(),
+                    visualTransformation = if (passwordVisible) androidx.compose.ui.text.input.VisualTransformation.None else androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                    trailingIcon = {
+                        IconButton(onClick = { passwordVisible = !passwordVisible }) {
+                            Icon(if (passwordVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility, contentDescription = null)
+                        }
+                    },
+                    singleLine = true
+                )
+                OutlinedTextField(
+                    value = confirmPassword,
+                    onValueChange = { confirmPassword = it; error = null },
+                    label = { Text("Potvrda lozinke") },
+                    modifier = Modifier.fillMaxWidth(),
+                    visualTransformation = if (passwordVisible) androidx.compose.ui.text.input.VisualTransformation.None else androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                    singleLine = true
+                )
+                error?.let {
+                    Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    if (newPassword.length < 6) {
+                        error = "Lozinka mora imati barem 6 znakova"
+                    } else if (newPassword != confirmPassword) {
+                        error = "Lozinke se ne podudaraju"
+                    } else {
+                        onConfirm(newPassword)
+                    }
+                },
+                colors = ButtonDefaults.buttonColors(containerColor = PrimaryBlue)
+            ) {
+                Text("SPREMI", color = PureWhite)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("ODUSTANI")
+            }
+        }
+    )
 }

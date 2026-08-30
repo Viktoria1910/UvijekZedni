@@ -5,6 +5,7 @@ import android.content.ContentResolver
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.uvijekzedni.app.data.model.Post
 import com.uvijekzedni.app.data.model.User
 import com.uvijekzedni.app.data.repository.AuthRepository
 import com.uvijekzedni.app.data.repository.MediaRepository
@@ -36,6 +37,9 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _nextMatch = MutableStateFlow<com.uvijekzedni.app.data.model.NextMatch?>(null)
     val nextMatch: StateFlow<com.uvijekzedni.app.data.model.NextMatch?> = _nextMatch
+
+    private val _editingPost = MutableStateFlow<Post?>(null)
+    val editingPost: StateFlow<Post?> = _editingPost
 
     fun fetchUsers() {
         viewModelScope.launch {
@@ -80,10 +84,10 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun createPost(title: String, content: String, imageBytes: ByteArray?, authorName: String) {
+    fun createPost(title: String, content: String, imageUrl: String, authorName: String) {
         viewModelScope.launch {
             _isLoading.value = true
-            val result = postRepository.createPost(title, content, imageBytes, authorName)
+            val result = postRepository.createPost(title, content, imageUrl, authorName)
             _resultMessage.value = if (result.isSuccess)
                 Pair(true, "Objava uspješno objavljena!")
             else
@@ -92,32 +96,51 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun fetchPostForEditing(postId: String) {
+        viewModelScope.launch {
+            _isLoading.value = true
+            _editingPost.value = postRepository.getPostById(postId)
+            _isLoading.value = false
+        }
+    }
+
+    fun updatePost(postId: String, title: String, content: String, imageUrl: String) {
+        viewModelScope.launch {
+            _isLoading.value = true
+            val result = postRepository.updatePost(postId, title, content, imageUrl)
+            _resultMessage.value = if (result.isSuccess)
+                Pair(true, "Objava uspješno ažurirana!")
+            else
+                Pair(false, result.exceptionOrNull()?.message ?: "Greška pri ažuriranju")
+            _isLoading.value = false
+        }
+    }
+
     fun uploadMedia(
-        uri: Uri,
         title: String,
         type: String,
-        uploaderName: String,
-        contentResolver: ContentResolver
+        url: String,
+        uploaderName: String
     ) {
         viewModelScope.launch {
             _isLoading.value = true
-            val result = mediaRepository.uploadMedia(uri, title, type, uploaderName, contentResolver)
+            val result = mediaRepository.uploadMedia(title, type, url, uploaderName)
             _resultMessage.value = if (result.isSuccess)
-                Pair(true, "Medij uspješno učitan!")
+                Pair(true, "Medij uspješno dodan!")
             else
                 Pair(false, result.exceptionOrNull()?.message ?: "Greška pri učitavanju")
             _isLoading.value = false
         }
     }
 
-    fun uploadSong(uri: Uri, title: String, artist: String, contentResolver: ContentResolver) {
+    fun uploadSong(title: String, artist: String, url: String) {
         viewModelScope.launch {
             _isLoading.value = true
-            val result = songRepository.uploadSong(uri, title, artist, contentResolver)
+            val result = songRepository.uploadSong(title, artist, url)
             _resultMessage.value = if (result.isSuccess)
                 Pair(true, "Pjesma uspješno dodana!")
             else
-                Pair(false, result.exceptionOrNull()?.message ?: "Greška pri učitavanju pjesme")
+                Pair(false, result.exceptionOrNull()?.message ?: "Greška pri dodavanju pjesme")
             _isLoading.value = false
         }
     }
@@ -134,10 +157,10 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun updateNextMatch(opponent: String, location: String, dateTime: String) {
+    fun updateNextMatch(opponent: String, location: String, dateTime: String, homeLogoUrl: String, awayLogoUrl: String) {
         viewModelScope.launch {
             _isLoading.value = true
-            val result = nextMatchRepository.updateNextMatch(opponent, location, dateTime)
+            val result = nextMatchRepository.updateNextMatch(opponent, location, dateTime, homeLogoUrl, awayLogoUrl)
             _resultMessage.value = if (result.isSuccess)
                 Pair(true, "Podaci o utakmici ažurirani!")
             else

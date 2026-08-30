@@ -31,19 +31,12 @@ class MediaRepository {
     }
 
     suspend fun uploadMedia(
-        uri: Uri,
         title: String,
         type: String,
-        uploaderName: String,
-        contentResolver: ContentResolver
+        url: String,
+        uploaderName: String
     ): Result<Unit> {
         return try {
-            val ext = if (type == "image") "jpg" else "mp4"
-            val ref = storage.reference.child("media/${UUID.randomUUID()}.$ext")
-            val bytes = contentResolver.openInputStream(uri)?.readBytes()
-                ?: return Result.failure(Exception("Nije moguće pročitati datoteku"))
-            ref.putBytes(bytes).await()
-            val url = ref.downloadUrl.await().toString()
             val item = MediaItem(
                 title = title,
                 url = url,

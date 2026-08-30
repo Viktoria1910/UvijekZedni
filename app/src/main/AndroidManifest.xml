@@ -31,11 +31,6 @@
             </intent-filter>
         </activity>
 
-        <!-- Google Maps API Key — zamijeni s vlastitim ključem! -->
-        <meta-data
-            android:name="com.google.android.geo.API_KEY"
-            android:value="YOUR_GOOGLE_MAPS_API_KEY" />
-
     </application>
 
 </manifest>

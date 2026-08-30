@@ -28,19 +28,22 @@ class PostRepository {
         awaitClose { listener.remove() }
     }
 
+    suspend fun getPostById(postId: String): Post? {
+        return try {
+            val doc = db.collection("posts").document(postId).get().await()
+            doc.toObject(Post::class.java)?.copy(id = doc.id)
+        } catch (e: Exception) {
+            null
+        }
+    }
+
     suspend fun createPost(
         title: String,
         content: String,
-        imageBytes: ByteArray?,
+        imageUrl: String,
         authorName: String
     ): Result<Unit> {
         return try {
-            var imageUrl = ""
-            if (imageBytes != null) {
-                val ref = storage.reference.child("posts/${UUID.randomUUID()}.jpg")
-                ref.putBytes(imageBytes).await()
-                imageUrl = ref.downloadUrl.await().toString()
-            }
             val post = Post(
                 title = title,
                 content = content,
@@ -61,6 +64,33 @@ class PostRepository {
             Result.success(Unit)
         } catch (e: Exception) {
             Result.failure(e)
+        }
+    }
+
+    suspend fun updatePost(
+        postId: String,
+        title: String,
+        content: String,
+        imageUrl: String
+    ): Result<Unit> {
+        return try {
+            val updates = mapOf(
+                "title" to title,
+                "content" to content,
+                "imageUrl" to imageUrl
+            )
+            db.collection("posts").document(postId).update(updates).await()
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    suspend fun updateCommentCount(postId: String, count: Int) {
+        try {
+            db.collection("posts").document(postId).update("commentCount", count).await()
+        } catch (e: Exception) {
+            // Silently fail, it will try again next time
         }
     }
 }

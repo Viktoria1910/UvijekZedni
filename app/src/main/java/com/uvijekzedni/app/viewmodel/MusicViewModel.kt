@@ -1,7 +1,5 @@
 package com.uvijekzedni.app.viewmodel
 
-import android.content.ContentResolver
-import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.uvijekzedni.app.data.model.Song
@@ -22,12 +20,6 @@ class MusicViewModel : ViewModel() {
     private val _currentSong = MutableStateFlow<Song?>(null)
     val currentSong: StateFlow<Song?> = _currentSong
 
-    private val _uploadMessage = MutableStateFlow<String?>(null)
-    val uploadMessage: StateFlow<String?> = _uploadMessage
-
-    private val _isUploading = MutableStateFlow(false)
-    val isUploading: StateFlow<Boolean> = _isUploading
-
     init { loadSongs() }
 
     private fun loadSongs() {
@@ -41,19 +33,7 @@ class MusicViewModel : ViewModel() {
 
     fun playSong(song: Song) { _currentSong.value = song }
 
-    fun uploadSong(uri: Uri, title: String, artist: String, contentResolver: ContentResolver) {
-        viewModelScope.launch {
-            _isUploading.value = true
-            val result = repository.uploadSong(uri, title, artist, contentResolver)
-            _uploadMessage.value = if (result.isSuccess) "Pjesma uspješno dodana!"
-                                   else result.exceptionOrNull()?.message ?: "Greška"
-            _isUploading.value = false
-        }
-    }
-
     fun deleteSong(songId: String) {
         viewModelScope.launch { repository.deleteSong(songId) }
     }
-
-    fun clearMessage() { _uploadMessage.value = null }
 }

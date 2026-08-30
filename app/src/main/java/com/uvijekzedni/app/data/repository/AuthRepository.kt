@@ -6,6 +6,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.firestore.ktx.firestore
 import com.google.firebase.ktx.Firebase
+import com.google.firebase.storage.ktx.storage
 import com.uvijekzedni.app.data.model.User
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -15,6 +16,7 @@ class AuthRepository(private val context: Context) {
 
     private val auth = FirebaseAuth.getInstance()
     private val db = Firebase.firestore
+    private val storage = Firebase.storage
 
     private val _currentUser = MutableStateFlow<User?>(null)
     val currentUser: StateFlow<User?> = _currentUser
@@ -68,6 +70,43 @@ class AuthRepository(private val context: Context) {
             db.collection("users").document(uid).update("displayName", displayName).await()
             // Ažuriraj lokalni state
             _currentUser.value = _currentUser.value?.copy(displayName = displayName)
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    suspend fun uploadProfileImage(imageBytes: ByteArray): Result<String> {
+        val uid = auth.currentUser?.uid ?: return Result.failure(Exception("Nema prijavljenog korisnika"))
+        return try {
+            val ref = storage.reference.child("profile_images/$uid.jpg")
+            ref.putBytes(imageBytes).await()
+            val downloadUrl = ref.downloadUrl.await().toString()
+            
+            db.collection("users").document(uid).update("photoUrl", downloadUrl).await()
+            
+            // Ažuriraj lokalni state
+            _currentUser.value = _currentUser.value?.copy(photoUrl = downloadUrl)
+            
+            Result.success(downloadUrl)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    suspend fun updatePassword(newPassword: String): Result<Unit> {
+        return try {
+            val user = auth.currentUser ?: return Result.failure(Exception("Korisnik nije prijavljen"))
+            user.updatePassword(newPassword).await()
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    suspend fun sendPasswordResetEmail(email: String): Result<Unit> {
+        return try {
+            auth.sendPasswordResetEmail(email).await()
             Result.success(Unit)
         } catch (e: Exception) {
             Result.failure(e)

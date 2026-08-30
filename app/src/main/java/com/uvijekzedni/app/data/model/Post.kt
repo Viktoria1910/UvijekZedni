@@ -6,5 +6,6 @@ data class Post(
     val content: String = "",
     val imageUrl: String = "",
     val authorName: String = "",
+    val commentCount: Int = 0,
     val createdAt: Long = System.currentTimeMillis()
 )

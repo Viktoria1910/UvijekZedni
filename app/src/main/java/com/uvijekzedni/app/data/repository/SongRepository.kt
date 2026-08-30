@@ -31,17 +31,11 @@ class SongRepository {
     }
 
     suspend fun uploadSong(
-        uri: Uri,
         title: String,
         artist: String,
-        contentResolver: ContentResolver
+        url: String
     ): Result<Unit> {
         return try {
-            val ref = storage.reference.child("songs/${UUID.randomUUID()}.mp3")
-            val bytes = contentResolver.openInputStream(uri)?.readBytes()
-                ?: return Result.failure(Exception("Nije moguće pročitati datoteku"))
-            ref.putBytes(bytes).await()
-            val url = ref.downloadUrl.await().toString()
             val song = Song(
                 title = title,
                 artist = artist,

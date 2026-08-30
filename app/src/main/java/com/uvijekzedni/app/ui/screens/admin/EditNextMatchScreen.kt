@@ -2,9 +2,12 @@ package com.uvijekzedni.app.ui.screens.admin
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Event
+import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.*
@@ -29,6 +32,8 @@ fun EditNextMatchScreen(onNavigateBack: () -> Unit) {
     var opponent by remember { mutableStateOf("") }
     var location by remember { mutableStateOf("") }
     var dateTime by remember { mutableStateOf("") }
+    var homeLogoUrl by remember { mutableStateOf("") }
+    var awayLogoUrl by remember { mutableStateOf("") }
 
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -41,6 +46,8 @@ fun EditNextMatchScreen(onNavigateBack: () -> Unit) {
             opponent = it.opponent
             location = it.location
             dateTime = it.dateTime
+            homeLogoUrl = it.homeLogoUrl
+            awayLogoUrl = it.awayLogoUrl
         }
     }
 
@@ -62,7 +69,8 @@ fun EditNextMatchScreen(onNavigateBack: () -> Unit) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(16.dp),
+                .padding(16.dp)
+                .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             OutlinedTextField(
@@ -107,10 +115,38 @@ fun EditNextMatchScreen(onNavigateBack: () -> Unit) {
                 )
             )
 
-            Spacer(Modifier.weight(1f))
+            OutlinedTextField(
+                value = homeLogoUrl,
+                onValueChange = { homeLogoUrl = it },
+                label = { Text("URL loga domaćina") },
+                modifier = Modifier.fillMaxWidth(),
+                leadingIcon = { Icon(Icons.Default.Image, contentDescription = null) },
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedTextColor = PureWhite,
+                    unfocusedTextColor = PureWhite,
+                    focusedBorderColor = PrimaryBlue,
+                    unfocusedBorderColor = Color.Gray
+                )
+            )
+
+            OutlinedTextField(
+                value = awayLogoUrl,
+                onValueChange = { awayLogoUrl = it },
+                label = { Text("URL loga gosta") },
+                modifier = Modifier.fillMaxWidth(),
+                leadingIcon = { Icon(Icons.Default.Image, contentDescription = null) },
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedTextColor = PureWhite,
+                    unfocusedTextColor = PureWhite,
+                    focusedBorderColor = PrimaryBlue,
+                    unfocusedBorderColor = Color.Gray
+                )
+            )
+
+            Spacer(Modifier.height(24.dp))
 
             Button(
-                onClick = { viewModel.updateNextMatch(opponent, location, dateTime) },
+                onClick = { viewModel.updateNextMatch(opponent, location, dateTime, homeLogoUrl, awayLogoUrl) },
                 modifier = Modifier.fillMaxWidth().height(56.dp),
                 enabled = opponent.isNotBlank() && location.isNotBlank() && dateTime.isNotBlank() && !isLoading,
                 shape = RoundedCornerShape(12.dp),

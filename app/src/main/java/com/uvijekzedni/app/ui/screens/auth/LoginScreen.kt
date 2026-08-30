@@ -171,6 +171,17 @@ fun LoginScreen(authViewModel: AuthViewModel) {
                         singleLine = true
                     )
 
+                    TextButton(
+                        onClick = {
+                            if (email.isNotBlank()) {
+                                authViewModel.resetPassword(email.trim())
+                            }
+                        },
+                        modifier = Modifier.align(Alignment.End)
+                    ) {
+                        Text("Zaboravljena lozinka?", color = PrimaryBlue, style = MaterialTheme.typography.bodySmall)
+                    }
+
                     AnimatedVisibility(visible = errorMessage != null) {
                         Text(
                             text = errorMessage ?: "",
